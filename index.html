@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-bvfq6+5VA1i+nDOVTIVgP22IjXsHrNAnX2iwFDUHroM='; style-src 'sha256-uz6+jg/5K6AoHHhZ3A3HWyabld1OmEiUweIsb9Z0rMo='; img-src data:; font-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-pxwjNahf5V9LL6CyFLSU9j7+s2iPcKSV9GkUX+MAoYw='; style-src 'sha256-uz6+jg/5K6AoHHhZ3A3HWyabld1OmEiUweIsb9Z0rMo='; img-src data:; font-src data:; connect-src 'self'">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#fdfcf8">
   <meta name="description" content="Adesh R Bhat, software developer and computer science student. Explore full-stack, backend, and applied AI projects.">
@@ -601,7 +601,7 @@
             </div>
           </details>
           <details class="accordion" id="certifications" open>
-            <summary>What certifications and workshops have I completed?</summary>
+            <summary>Selected certifications and workshops</summary>
             <div>
               <ul>
                 <li><a href="Certificates/java_basic%20certificate.pdf">Java (Basic)</a> · HackerRank · December 2026</li>
@@ -610,6 +610,30 @@
                 <li><a href="Certificates/Building%20AI%20Agents%20with%20MongoDB.pdf">Building AI Agents with MongoDB</a> · MongoDB · December 2026</li>
                 <li><a href="Certificates/Claude%20Code%20in%20Action.pdf">Claude Code in Action</a> · Anthropic</li>
                 <li><a href="Certificates/AWS%20cloud%20computing%20.pdf">AWS Cloud Computing Two-Day Workshop</a> · Cloud Institution · February 2026</li>
+              </ul>
+            </div>
+          </details>
+          <details class="accordion" id="all-certificates">
+            <summary>View all certificates</summary>
+            <div>
+              <p id="certificate-status" role="status" hidden></p>
+              <ul>
+                <li><a href="Certificates/java_basic%20certificate.pdf">Java (Basic)</a> · HackerRank · December 2026</li>
+                <li><a href="Certificates/python_basic%20certificate.pdf">Python (Basic)</a> · HackerRank · December 2026</li>
+                <li><a href="Certificates/Simpli%20learn%20Java%20Programming%20for%20Beginners.pdf">Java Programming for Beginners</a> · Simplilearn · December 2026</li>
+                <li><a href="Certificates/databriks%20agentic%20ai.pdf">Databricks Accredited AI Agent Fundamentals</a> · Databricks Academy · December 2026</li>
+                <li><a href="Certificates/Building%20AI%20Agents%20with%20MongoDB.pdf">Building AI Agents with MongoDB</a> · MongoDB · December 2026</li>
+                <li><a href="Certificates/Claude%20Code%20in%20Action.pdf">Claude Code in Action</a> · Anthropic</li>
+                <li><a href="Certificates/claude-building-effective-human-agent-teams.pdf">Building Effective Human-Agent Teams (Beta)</a> · Claude Academy · December 2026</li>
+                <li><a href="Certificates/Claude%20101.pdf">Claude 101</a> · Anthropic · April 2026</li>
+                <li><a href="Certificates/AWS%20cloud%20computing%20.pdf">AWS Cloud Computing Two-Day Workshop</a> · Cloud Institution · February 2026</li>
+                <li><a href="Certificates/code%20alpha%20c++.pdf">C++ Programming Skill Assessment</a> · CodeAlpha · September 2026</li>
+                <li><a href="Certificates/be10x%20Certificate.pdf">AI Tools and ChatGPT Workshop</a> · be10x · May 2026</li>
+                <li><a href="Certificates/EXCEL%20cerificate.pdf">Introduction to MS Excel</a> · Simplilearn · May 2026</li>
+                <li><a href="Certificates/DOC-20260518-WA0007..pdf">Pitch Night Participation</a> · Google Student Ambassador Program · May 2026</li>
+                <li><a href="Certificates/vemana%20hackathon_.pdf">EPOCH ’26 Grand National Hackathon Participation</a> · Vemana Institute of Technology · May 2026</li>
+                <li><a href="Certificates/iot%20.pdf">IoT and Its Applications Workshop</a> · The Oxford College of Engineering · April 2025</li>
+                <li><a href="Certificates/innovation%20design%20thinking%20using%20python%20.pdf">Innovation and Design Thinking Using Python Workshop</a> · The Oxford College of Engineering · April 2024</li>
               </ul>
             </div>
           </details>
@@ -825,6 +849,58 @@
         if (anchor === location.hash) document.getElementById(anchor.slice(1)).scrollIntoView();
       });
     });
+
+    const allCertificates = document.getElementById("all-certificates");
+
+    async function loadCertificates() {
+      if (!allCertificates.open) return;
+      allCertificates.removeEventListener("toggle", loadCertificates);
+      const list = allCertificates.querySelector("ul");
+      const status = document.getElementById("certificate-status");
+      status.textContent = "Loading certificates…";
+      status.hidden = false;
+
+      try {
+        const response = await fetch("certificate-files.json", { cache: "no-cache" });
+        if (!response.ok) throw new Error("Certificate list unavailable");
+        const files = await response.json();
+        if (!Array.isArray(files) || files.some((file) => typeof file !== "string")) {
+          throw new Error("Invalid certificate list");
+        }
+
+        const existing = new Map([...list.querySelectorAll("a")].map((link) => [
+          decodeURIComponent(new URL(link.href).pathname), link.closest("li")
+        ]));
+        const items = document.createDocumentFragment();
+        for (const file of files) {
+          if (!file.startsWith("/Certificates/")) continue;
+          const parts = file.slice(1).split("/");
+          if (parts.some((part) => !part || part === "." || part === ".." || part.includes("\\"))) continue;
+          const href = parts.map(encodeURIComponent).join("/");
+          const saved = existing.get(decodeURIComponent(new URL(href, location.href).pathname));
+          if (saved) {
+            items.append(saved);
+            continue;
+          }
+
+          const item = document.createElement("li");
+          const link = document.createElement("a");
+          link.href = href;
+          link.textContent = parts.at(-1);
+          item.append(link);
+          items.append(item);
+        }
+        const hasFiles = items.hasChildNodes();
+        list.replaceChildren(items);
+        status.textContent = hasFiles ? "" : "No certificate files have been uploaded yet.";
+        status.hidden = hasFiles;
+      } catch {
+        status.textContent = "Couldn’t refresh the list. Showing the certificates included with this page.";
+        allCertificates.addEventListener("toggle", loadCertificates);
+      }
+    }
+
+    if (location.protocol !== "file:") allCertificates.addEventListener("toggle", loadCertificates);
 
     selectProject("#detail-agriledger");
     showAnchor();
