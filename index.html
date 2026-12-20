@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-pxwjNahf5V9LL6CyFLSU9j7+s2iPcKSV9GkUX+MAoYw='; style-src 'sha256-uz6+jg/5K6AoHHhZ3A3HWyabld1OmEiUweIsb9Z0rMo='; img-src data:; font-src data:; connect-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-0MjsDOqUQQuYmCywBsiwvLtjEW0ypBZzRXooQucFq0s='; style-src 'sha256-uz6+jg/5K6AoHHhZ3A3HWyabld1OmEiUweIsb9Z0rMo='; img-src data:; font-src data:; connect-src https://api.github.com">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#fdfcf8">
   <meta name="description" content="Adesh R Bhat, software developer and computer science student. Explore full-stack, backend, and applied AI projects.">
@@ -861,21 +861,23 @@
       status.hidden = false;
 
       try {
-        const response = await fetch("certificate-files.json", { cache: "no-cache" });
+        const response = await fetch("https://api.github.com/repos/adeshrbhat/Resume/git/trees/HEAD?recursive=1", {
+          signal: AbortSignal.timeout(10000)
+        });
         if (!response.ok) throw new Error("Certificate list unavailable");
-        const files = await response.json();
-        if (!Array.isArray(files) || files.some((file) => typeof file !== "string")) {
-          throw new Error("Invalid certificate list");
-        }
+        const { tree, truncated } = await response.json();
+        if (!Array.isArray(tree) || truncated) throw new Error("Incomplete repository listing");
 
         const existing = new Map([...list.querySelectorAll("a")].map((link) => [
           decodeURIComponent(new URL(link.href).pathname), link.closest("li")
         ]));
+        const prefix = tree.some((entry) => entry?.path === "index.html") ? "" : "docs/";
         const items = document.createDocumentFragment();
-        for (const file of files) {
-          if (!file.startsWith("/Certificates/")) continue;
-          const parts = file.slice(1).split("/");
-          if (parts.some((part) => !part || part === "." || part === ".." || part.includes("\\"))) continue;
+        for (const entry of tree) {
+          if (entry?.type !== "blob" || entry.mode === "120000" || typeof entry.path !== "string") continue;
+          if (!entry.path.startsWith(prefix + "Certificates/")) continue;
+          const parts = entry.path.slice(prefix.length).split("/");
+          if (parts.some((part) => !part || part.startsWith(".") || part.includes("\\"))) continue;
           const href = parts.map(encodeURIComponent).join("/");
           const saved = existing.get(decodeURIComponent(new URL(href, location.href).pathname));
           if (saved) {
@@ -900,7 +902,7 @@
       }
     }
 
-    if (location.protocol !== "file:") allCertificates.addEventListener("toggle", loadCertificates);
+    if (location.hostname === "adeshrbhat.github.io") allCertificates.addEventListener("toggle", loadCertificates);
 
     selectProject("#detail-agriledger");
     showAnchor();
